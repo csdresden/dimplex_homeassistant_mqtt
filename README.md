@@ -1,8 +1,8 @@
 # Dimplex Home Assistant MQTT
 
-Official Home Assistant custom integration for Dimplex heating systems via MQTT.
+Community fork of the official Home Assistant integration for Dimplex heating systems via MQTT. This fork is not an official Dimplex release.
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=ConnectivityGDD&repository=dimplex_homeassistant_mqtt&category=integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=csdresden&repository=dimplex_homeassistant_mqtt&category=integration)
 
 The integration connects directly to a Dimplex MQTT Gateway and exposes heating system data as Home Assistant entities for monitoring, control, dashboards, and automations.
 
@@ -19,6 +19,34 @@ The integration connects directly to a Dimplex MQTT Gateway and exposes heating 
 - Config Flow support
 - HACS compatible
 - No cloud dependency
+
+## Experimental energy monitoring (1.0.5.1)
+
+This fork adds read-only power sensors for MQTT registers 2666i (thermal),
+2667i (environmental) and 2668i (electrical), interpreted as raw × 0.01 kW,
+and an instantaneous COP calculated from the thermal/electrical ratio.
+The register interpretation is provisional, based on
+[community research](https://github.com/Lenor356/ha-dimplex-system-m/blob/main/docs/modbus-register.md).
+Check values against the heat pump display and an independent meter before
+using them for billing, energy statistics or automations. Not all devices
+publish these registers; missing entities are not fabricated.
+
+The estimated electrical energy sensor integrates nonnegative electrical power
+in kWh using the left rule, updates at least every 30 seconds when available,
+and restores its last saved value after a Home Assistant restart. It starts at
+zero and does not backfill historical energy. It skips disconnected periods,
+intervals over 120 seconds, and samples older than five minutes. Since MQTT
+may publish only changes, long constant-power periods may be undercounted.
+A connected gateway does not prove that cached values are current. Auxiliary
+loads and backup heaters may be omitted. This is not a calibrated meter.
+
+After verifying the reading, select the estimated electrical energy sensor
+in Home Assistant's Energy dashboard. Use HA Utility Meter helpers for
+daily/monthly/yearly totals. A seasonal performance factor is not provided
+until the electrical and thermal measurement boundaries are validated.
+
+Diagnostics now include numeric MQTT register values (no device serial
+metadata). Review the exported file for sensitive information before sharing.
 
 ## Installation
 

@@ -19,6 +19,15 @@ async def async_get_config_entry_diagnostics(
     coordinator = hass.data[DOMAIN][entry.entry_id]
     client = coordinator.client
 
+    # Export numeric register keys, but not device serials or arbitrary metadata.
+    with client.lock:
+        raw_values = {
+            key: value for key, value in client.values.items()
+            if key[:-1].isdigit() and key[-1:] in ("a", "d", "i", "u")
+            and isinstance(value, (int, float, bool, type(None)))
+        }
+        cached_values = len(client.values)
+
     data = {
         "mqtt": {
             "connected": client.connected,
@@ -33,7 +42,8 @@ async def async_get_config_entry_diagnostics(
         },
         "gateway": {
             "device_id": coordinator.device_id,
-            "cached_values": len(client.values),
+            "cached_values": cached_values,
+            "raw_values": raw_values,
         },
         "config": client.config,
     }

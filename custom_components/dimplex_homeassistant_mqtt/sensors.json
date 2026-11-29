@@ -1741,6 +1741,39 @@
     }
   },
   "energy": {
+    "2666i": {
+      "id": "2666i",
+      "key": "experimental_thermal_power",
+      "device_class": "power",
+      "unit": "kW",
+      "state_class": "measurement",
+      "read_only": true,
+      "scale": 0.01
+    },
+    "2667i": {
+      "id": "2667i",
+      "key": "experimental_environmental_power",
+      "device_class": "power",
+      "unit": "kW",
+      "state_class": "measurement",
+      "read_only": true,
+      "scale": 0.01
+    },
+    "2668i": {
+      "id": "2668i",
+      "key": "experimental_electrical_power",
+      "device_class": "power",
+      "unit": "kW",
+      "state_class": "measurement",
+      "read_only": true,
+      "scale": 0.01
+    },
+    "experimental_cop": {
+      "id": "experimental_cop",
+      "key": "experimental_cop",
+      "state_class": "measurement",
+      "read_only": true
+    },
     "1660i": {
       "id": "1660i",
       "key": "WMZ_Anz_G_ST1bis4",

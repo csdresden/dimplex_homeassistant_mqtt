@@ -19,7 +19,8 @@ from homeassistant.const import (
     UnitOfTime,
     UnitOfPressure,
     UnitOfVolumeFlowRate,
-    UnitOfFrequency
+    UnitOfFrequency,
+    UnitOfPower,
 )
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -27,6 +28,8 @@ from .const import DOMAIN
 from .utils.discovery import discover_entities
 from .coordinator import ENERGY_MAPPINGS, DimplexMqttCoordinator
 from .utils.translations_helper import get_translations
+from .estimated_energy import EstimatedElectricalEnergy
+from .utils.power import POWER_REGISTER_KEYS, finite_number
 
 SENSOR_CONFIG_FILE = Path(__file__).parent / "sensors.json"
 
@@ -34,6 +37,7 @@ DEVICE_CLASSES = {
     "temperature": SensorDeviceClass.TEMPERATURE,
     "duration": SensorDeviceClass.DURATION,
     "energy": SensorDeviceClass.ENERGY,
+    "power": SensorDeviceClass.POWER,
     "humidity": SensorDeviceClass.HUMIDITY,
     "pressure": SensorDeviceClass.PRESSURE,
     "frequency": SensorDeviceClass.FREQUENCY,
@@ -53,6 +57,7 @@ UNITS = {
     "min": UnitOfTime.MINUTES,
     "day": UnitOfTime.DAYS,
     "kWh": UnitOfEnergy.KILO_WATT_HOUR,
+    "kW": UnitOfPower.KILO_WATT,
     "%": PERCENTAGE,
     "rpm": "rpm",
     "bar": UnitOfPressure.BAR,
@@ -166,6 +171,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
         lambda description: DimplexMqttSensor(coordinator, description),
         async_add_entities,
     )
+    discover_entities(
+        coordinator, entry, ("2668i",), lambda key: key,
+        lambda _: EstimatedElectricalEnergy(coordinator), async_add_entities,
+    )
 
 
 class DimplexMqttSensor(CoordinatorEntity[DimplexMqttCoordinator], SensorEntity):
@@ -195,7 +204,11 @@ class DimplexMqttSensor(CoordinatorEntity[DimplexMqttCoordinator], SensorEntity)
         if not self.coordinator.connected or not self.coordinator.last_update_success:
             return False
         data = self.coordinator.data or {}
-        return self.entity_description.key in data
+        key = self.entity_description.key
+        if key in POWER_REGISTER_KEYS or key == "experimental_cop":
+            value = finite_number(data.get(key))
+            return value is not None and (key != "2668i" or value >= 0)
+        return key in data
 
     @property
     def native_value(self) -> Any:

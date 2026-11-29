@@ -28,6 +28,21 @@
   },
   "entity": {
     "sensor": {
+      "experimental_thermal_power": {
+        "name": "Thermische Leistung (experimentell)"
+      },
+      "experimental_environmental_power": {
+        "name": "Umweltleistung (experimentell)"
+      },
+      "experimental_electrical_power": {
+        "name": "Elektrische Leistung (experimentell)"
+      },
+      "experimental_cop": {
+        "name": "COP (experimentell)"
+      },
+      "experimental_electrical_energy": {
+        "name": "Elektrische Energie (geschätzt)"
+      },
       "E_T_Raum_51": {
         "name": "Raumtemperatur 51"
       },

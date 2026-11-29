@@ -1,4 +1,5 @@
 import logging
+from time import monotonic
 
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -6,6 +7,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from .const import DOMAIN
 from .mqtt_client import DimplexMqttClient
 from .utils.energy import EnergyCounter
+from .utils.power import calculate_cop
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,6 +33,7 @@ class DimplexMqttCoordinator(DataUpdateCoordinator):
         self.config = config
         self.device_id = config["host"]
         self.connected = False
+        self.power_sample_time = None
         self._stopped = False
         self._energy_counters = {
             target: EnergyCounter(registers)
@@ -62,6 +65,7 @@ class DimplexMqttCoordinator(DataUpdateCoordinator):
             return
         self.connected = connected
         if not connected:
+            self.power_sample_time = None
             self._energy_counters = {
                 target: EnergyCounter(registers)
                 for target, registers in ENERGY_MAPPINGS.items()
@@ -87,6 +91,11 @@ class DimplexMqttCoordinator(DataUpdateCoordinator):
         for target, counter in self._energy_counters.items():
             if any(register in changed_values for register in counter.registers):
                 data[target] = counter.update(changed_values)
+
+        if "2668i" in changed_values:
+            self.power_sample_time = monotonic()
+        if "2666i" in data and "2668i" in data:
+            data["experimental_cop"] = calculate_cop(data["2666i"], data["2668i"])
 
         if data != self.data:
             self.async_set_updated_data(data)
